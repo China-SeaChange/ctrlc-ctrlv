@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>SeaChange · Markdown</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234f6ef7'><path d='M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z'/></svg>">
+    
+    <!-- 1. 外部样式 -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- 2. 依赖库 (Marked) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@4.3.0/marked.min.js"></script>
+</head>
+<body>
+    <!-- ========== 侧边栏 ========== -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div>
+                <div class="sidebar-title" id="sidebarTitleDisplay">SeaChange碎片化知识中转库</div>
+                <input class="sidebar-title-edit" id="sidebarTitleInput" style="display:none;" maxlength="30">
+                <div class="sidebar-subtitle">知识归档管理</div>
+            </div>
+        </div>
+        <hr class="sidebar-divider">
+        <div class="sidebar-section-label">📁 分类归档 (拖入卡片归类)</div>
+        <div class="category-list" id="categoryList"></div>
+        <div class="sidebar-footer">
+            <button class="btn" id="addCategoryBtn">＋ 新建分类</button>
+            <button class="btn" id="newDocBtn">✎ 新建文档</button>
+            <button class="btn btn-import-export" id="importBtn">↑ 导入文档</button>
+            <button class="btn btn-import-export" id="exportAllBtn">↓ 导出全部</button>
+            <button class="btn btn-danger" id="clearAllDocsBtn">🧹 清空所有文档</button>
+            <button class="btn btn-danger" id="clearAllFoldersBtn">🗑 清空所有文件夹</button>
+            <button class="btn btn-reset" id="resetDefaultBtn">↻ 恢复默认状态</button>
+        </div>
+    </aside>
+
+    <!-- ========== 拖拽调整宽度 ========== -->
+    <div class="resizer" id="resizer" title="拖拽调整侧边栏宽度"></div>
+
+    <!-- ========== 主区域 ========== -->
+    <div class="main-area" id="mainArea">
+        <div class="toolbar">
+            <button class="btn-icon mobile-menu-btn" id="mobileMenuBtn">☰</button>
+            <span class="current-category-name" id="currentCategoryName">全部文档</span>
+            <span class="doc-count" id="docCount">0 篇文档</span>
+            <div class="toolbar-spacer"></div>
+            <div class="search-wrapper">
+                <span class="search-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="22" y2="22"/></svg>
+                </span>
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索文档...">
+                <button class="search-clear" id="searchClear">✕</button>
+            </div>
+            <button class="theme-toggle-btn" id="themeToggleBtn" title="切换暗黑/亮色模式">🌙</button>
+        </div>
+        <div class="doc-list-container" id="docListContainer">
+            <div class="cards-grid" id="cardsGrid"></div>
+            <div class="copyright-footer">
+                <a href="http://www.seachange.chat" target="_blank">©️ SeaChange</a>
+                <span class="separator">|</span>
+                <a href="https://www.seachange.chat" target="_blank">
+                    <svg class="github-icon" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+                    GitHub 开源
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 详情面板 ========== -->
+    <div class="detail-panel-overlay" id="detailOverlay"></div>
+    <div class="detail-panel" id="detailPanel">
+        <div class="detail-panel-header">
+            <input type="text" class="detail-title-input" id="detailTitleInput" placeholder="文档标题">
+            <select id="detailCategorySelect">
+                <option value="">📁 选择分类</option>
+            </select>
+            <button class="btn-icon" id="fullscreenBtn" title="全屏">⛶</button>
+            <button class="btn-icon" id="closeDetailBtn">✕</button>
+        </div>
+        <div class="detail-panel-body">
+            <div class="preview-toggle" id="previewToggle">
+                <button class="active" data-mode="preview">👁 预览</button>
+                <button data-mode="edit">✏️ 编辑</button>
+            </div>
+            <div class="rendered-content" id="renderedContent"></div>
+            <textarea class="edit-textarea" id="editTextarea" style="display:none;" placeholder="编辑 Markdown 或 HTML..."></textarea>
+        </div>
+        <div class="detail-panel-footer">
+            <button class="btn btn-outline" id="copyMarkdownBtn">📋 复制源码</button>
+            <button class="btn btn-outline" id="copyRichBtn">📝 复制富文本</button>
+            <button class="btn btn-outline" id="exportDocBtn">⬇️ 导出 MD</button>
+            <button class="btn btn-primary" id="saveDocBtn">💾 保存</button>
+            <button class="btn btn-danger" id="deleteDocBtn">🗑 删除</button>
+        </div>
+    </div>
+
+    <!-- ========== 快速粘贴面板 ========== -->
+    <div class="detail-panel-overlay" id="quickPasteOverlay"></div>
+    <div class="detail-panel" id="quickPastePanel">
+        <div class="detail-panel-header">
+            <input type="text" class="detail-title-input" id="quickPasteTitleInput" placeholder="文档标题（自动提取）">
+            <select id="quickPasteCategorySelect">
+                <option value="">📁 选择分类</option>
+            </select>
+            <button class="btn-icon" id="closeQuickPasteBtn">✕</button>
+        </div>
+        <div class="detail-panel-body" style="padding:18px 22px;">
+            <textarea class="edit-textarea" id="quickPasteTextarea" style="display:block; min-height:260px;" placeholder="在此粘贴 Markdown 或 HTML 内容..."></textarea>
+        </div>
+        <div class="detail-panel-footer">
+            <button class="btn btn-outline" id="quickPasteCancelBtn">取消</button>
+            <button class="btn btn-primary" id="quickPasteSaveBtn">💾 保存并关闭</button>
+        </div>
+    </div>
+
+    <!-- ========== 分类弹窗 ========== -->
+    <div class="modal-overlay" id="categoryModal">
+        <div class="modal-card">
+            <h3 id="modalTitle">编辑分类</h3>
+            <input type="text" class="modal-input" id="modalCategoryName" placeholder="分类名称">
+            <div>
+                <div class="emoji-picker-label">选择图标 (200+)</div>
+                <div class="emoji-grid" id="emojiGrid"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="modalCancel">取消</button>
+                <button class="btn btn-primary" id="modalConfirm">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 确认对话框 ========== -->
+    <div class="confirm-overlay" id="confirmDialog">
+        <div class="confirm-card">
+            <div class="confirm-icon">⚠️</div>
+            <div class="confirm-message" id="confirmMessage"></div>
+            <div class="confirm-actions">
+                <button class="btn btn-outline" id="confirmCancel">取消</button>
+                <button class="btn btn-primary" id="confirmOk" style="background:var(--danger);">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 隐藏控件 ========== -->
+    <input type="file" id="importFileInput" accept=".md,.txt,.json" multiple style="display:none">
+    <div class="toast" id="toast"></div>
+    <button class="back-to-top" id="backToTopBtn" title="回到顶部">↑</button>
+    <button class="fab" id="fabBtn" title="快速粘贴">＋</button>
+
+    <!-- 3. 外部逻辑脚本 (放在最后确保 DOM 加载完成) -->
+    <script src="app.js"></script>
+</body>
+</html>
